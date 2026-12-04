@@ -13,7 +13,7 @@
     { name: 'Calm Approach', time: 100, fogRate: 0.18, chord: [0, 2, 4], bells: [210, 390, 570], lanes: [420] },
     { name: 'Split Current', time: 82, fogRate: 0.34, chord: [1, 3, 5], bells: [180, 335, 505, 680], lanes: [330, 485] }
   ];
-  const game = { mode: 'playing', level: 0, time: 0, fog: 0, bells: [], particles: [], waves: [], cable: null, targetIndex: 0, aim: { x: 480, y: 300 }, keys: new Set() };
+  const game = { mode: 'playing', level: 0, time: 0, fog: 0, bells: [], particles: [], waves: [], cable: null, snappedUntil: 0, targetIndex: 0, aim: { x: 480, y: 300 }, keys: new Set() };
   let previous = 0;
 
   function pointerPosition(event) {
@@ -24,7 +24,7 @@
   canvas.addEventListener('pointermove', (event) => { game.aim = pointerPosition(event); });
   canvas.addEventListener('pointerdown', (event) => {
     game.aim = pointerPosition(event);
-    if (game.mode === 'playing') launchHarpoon();
+    if (game.mode === 'playing' && !game.cable && game.time >= game.snappedUntil) launchHarpoon();
   });
   window.addEventListener('keydown', (event) => {
     game.keys.add(event.code);
@@ -40,7 +40,7 @@
     const dx = game.aim.x - 155;
     const dy = game.aim.y - 430;
     const distance = Math.max(1, Math.hypot(dx, dy));
-    game.cable = { x: 155, y: 430, vx: dx / distance * 510, vy: dy / distance * 510, length: 0, state: 'flying', maxLength: 520, anchorX: 155, anchorY: 430 };
+    game.cable = { x: 155, y: 430, vx: dx / distance * 510, vy: dy / distance * 510, length: 0, restLength: 0, tension: 0, stress: 0, state: 'flying', maxLength: 520, anchorX: 155, anchorY: 430 };
   }
 
   function strikeCable() {
@@ -70,6 +70,10 @@
   function updateCable(dt) {
     const cable = game.cable;
     if (!cable) return;
+    if (cable.state === 'snapped') {
+      if (game.time >= game.snappedUntil) game.cable = null;
+      return;
+    }
     if (game.keys.has('ArrowUp') || game.keys.has('KeyW')) cable.length = Math.max(55, cable.length - 150 * dt);
     if (game.keys.has('ArrowDown') || game.keys.has('KeyS')) cable.length = Math.min(cable.maxLength, cable.length + 150 * dt);
     if (cable.state === 'flying') {
@@ -80,6 +84,7 @@
       if (cable.y >= 485 && cable.x > 320 && cable.x < 610) {
         cable.y = 485;
         cable.state = 'latched';
+        cable.restLength = cable.length;
         cable.vx = 0;
         cable.vy = 0;
       } else if (cable.length > cable.maxLength || cable.x < 0 || cable.x > W || cable.y > H) {
@@ -93,7 +98,15 @@
       else { cable.x += dx / distance * 360 * dt; cable.y += dy / distance * 360 * dt; }
     } else if (cable.state === 'latched') {
       const distance = Math.hypot(cable.x - cable.anchorX, cable.y - cable.anchorY);
-      cable.length = Math.max(55, Math.min(cable.maxLength, distance));
+      if (game.keys.has('ArrowUp') || game.keys.has('KeyW')) cable.restLength = Math.max(55, cable.restLength - 150 * dt);
+      if (game.keys.has('ArrowDown') || game.keys.has('KeyS')) cable.restLength = Math.min(cable.maxLength, cable.restLength + 150 * dt);
+      cable.length = distance;
+      cable.tension = Math.max(0, distance - cable.restLength) * 2;
+      cable.stress = Math.max(0, Math.min(1, cable.stress + (cable.tension > 36 ? dt * 0.72 : -dt * 0.4)));
+      if (cable.stress >= 1) {
+        cable.state = 'snapped';
+        game.snappedUntil = game.time + 0.9;
+      }
     }
   }
 
@@ -124,7 +137,7 @@
 
   function drawCable() {
     if (!game.cable) return;
-    ctx.strokeStyle = game.cable.state === 'latched' ? '#d9b866' : '#496b68';
+    ctx.strokeStyle = game.cable.state === 'snapped' ? '#ff896c' : game.cable.state === 'latched' ? '#d9b866' : '#496b68';
     ctx.lineWidth = 3;
     ctx.beginPath(); ctx.moveTo(game.cable.anchorX, game.cable.anchorY + 12); ctx.lineTo(game.cable.x, game.cable.y); ctx.stroke();
     ctx.fillStyle = '#283b3c';
