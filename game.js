@@ -6,6 +6,7 @@
   const status = document.querySelector('#status');
   const levelLabel = document.querySelector('#level-label');
   const overlay = document.querySelector('#overlay');
+  const muteButton = document.querySelector('#mute-button');
   const W = canvas.width;
   const H = canvas.height;
 
@@ -13,8 +14,14 @@
     { name: 'Calm Approach', time: 100, fogRate: 0.18, chord: [0, 2, 4], bells: [210, 390, 570], lanes: [420] },
     { name: 'Split Current', time: 82, fogRate: 0.34, chord: [1, 3, 5], bells: [180, 335, 505, 680], lanes: [330, 485] }
   ];
-  const game = { mode: 'playing', level: 0, time: 0, fog: 0, bells: [], particles: [], waves: [], cable: null, snappedUntil: 0, targetIndex: 0, aim: { x: 480, y: 300 }, keys: new Set() };
+  const game = { mode: 'playing', level: 0, time: 0, fog: 0, bells: [], particles: [], waves: [], cable: null, snappedUntil: 0, targetIndex: 0, aim: { x: 480, y: 300 }, keys: new Set(), muted: false, audio: null };
   let previous = 0;
+
+  muteButton.addEventListener('click', () => {
+    game.muted = !game.muted;
+    muteButton.textContent = game.muted ? 'Sound off' : 'Sound on';
+    muteButton.setAttribute('aria-pressed', String(game.muted));
+  });
 
   function pointerPosition(event) {
     const rect = canvas.getBoundingClientRect();
@@ -55,7 +62,28 @@
   function strikeBell(bell) {
     bell.vibration = 1;
     bell.hit = true;
+    playTone(bell.frequency);
     status.textContent = `Bell ${bell.pitch + 1} rings out.`;
+  }
+
+  function playTone(frequency, duration = 1) {
+    if (game.muted) return;
+    const Audio = window.AudioContext || window.webkitAudioContext;
+    if (!Audio) return;
+    game.audio ||= new Audio();
+    if (game.audio.state === 'suspended') game.audio.resume();
+    const now = game.audio.currentTime;
+    for (const [ratio, volume, type] of [[1, 0.13, 'sine'], [2.01, 0.035, 'triangle']]) {
+      const oscillator = game.audio.createOscillator();
+      const gain = game.audio.createGain();
+      oscillator.type = type;
+      oscillator.frequency.setValueAtTime(frequency * ratio, now);
+      gain.gain.setValueAtTime(0.0001, now);
+      gain.gain.exponentialRampToValueAtTime(volume, now + 0.025);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+      oscillator.connect(gain); gain.connect(game.audio.destination);
+      oscillator.start(now); oscillator.stop(now + duration + 0.03);
+    }
   }
 
   function resetLevel(index = game.level) {
