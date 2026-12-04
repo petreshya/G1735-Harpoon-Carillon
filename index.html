@@ -17,7 +17,16 @@
       <canvas id="game" width="960" height="600" aria-label="Game scene"></canvas>
       <div class="overlay" id="overlay" role="status" aria-live="polite"></div>
     </section>
-    <footer class="statusbar"><span id="status">Preparing the docks...</span><span id="level-label">LEVEL 01</span></footer>
+    <footer class="statusbar">
+      <span id="status">Preparing the docks...</span>
+      <div class="hud-metrics">
+        <span id="timer-label">TIME 100</span>
+        <span>FOG <progress id="fog-meter" max="100" value="0">0%</progress></span>
+        <span id="cable-label">CABLE READY</span>
+        <span id="chord-label">CHORD 0/3</span>
+        <span id="level-label">LEVEL 01</span>
+      </div>
+    </footer>
   </main>
   <script src="game.js" defer></script>
 </body>

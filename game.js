@@ -7,6 +7,10 @@
   const levelLabel = document.querySelector('#level-label');
   const overlay = document.querySelector('#overlay');
   const muteButton = document.querySelector('#mute-button');
+  const timerLabel = document.querySelector('#timer-label');
+  const fogMeter = document.querySelector('#fog-meter');
+  const cableLabel = document.querySelector('#cable-label');
+  const chordLabel = document.querySelector('#chord-label');
   const W = canvas.width;
   const H = canvas.height;
 
@@ -127,7 +131,7 @@
   }
 
   function update(dt) {
-    if (game.mode !== 'playing') return;
+    if (game.mode !== 'playing') { updateHud(); return; }
     game.time += dt;
     game.fog = Math.min(1, game.time * LEVELS[game.level].fogRate / 20);
     updateCable(dt);
@@ -139,6 +143,16 @@
       game.targetIndex = 0;
       status.textContent = 'Chord faded. Begin the sequence again.';
     }
+    updateHud();
+  }
+
+  function updateHud() {
+    const level = LEVELS[game.level];
+    timerLabel.textContent = `TIME ${Math.max(0, Math.ceil(level.time - game.time))}`;
+    fogMeter.value = Math.round(game.fog * 100);
+    cableLabel.textContent = game.cable ? `CABLE ${game.cable.state.toUpperCase()} ${Math.round(game.cable.stress * 100)}%` : 'CABLE READY';
+    const activeChord = level.targets[game.activeGate] || level.targets[level.targets.length - 1];
+    chordLabel.textContent = `CHORD ${Math.min(game.targetIndex, activeChord.length)}/${activeChord.length} | GATES ${game.gates.filter((gate) => gate.open).length}/${game.gates.length}`;
   }
 
   function updateCable(dt) {

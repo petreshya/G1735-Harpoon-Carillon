@@ -12,7 +12,7 @@
   color: var(--ink);
 }
 * { box-sizing: border-box; }
-body {
+body { 
   margin: 0;
   min-height: 100vh;
   display: grid;
@@ -32,10 +32,13 @@ canvas { display: block; width: 100%; height: auto; aspect-ratio: 8 / 5; }
 .overlay { position: absolute; inset: 0; display: grid; place-items: center; pointer-events: none; text-align: center; color: white; text-shadow: 0 2px 8px #06141b; font-family: Georgia, serif; font-size: clamp(20px, 4vw, 34px); }
 .overlay:empty { display: none; }
 .statusbar { padding: 12px 2px 0; color: var(--muted); font-size: 13px; }
+.hud-metrics { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 12px; align-items: center; font-size: 11px; }
+.hud-metrics progress { width: 70px; height: 8px; accent-color: var(--coral); vertical-align: middle; }
 #level-label { color: var(--brass); font-weight: 700; letter-spacing: 1px; }
 @media (max-width: 560px) {
   body { padding: 8px; align-items: start; }
   .topbar { padding-bottom: 8px; }
-  .statusbar { font-size: 11px; }
+  .statusbar { align-items: flex-start; font-size: 11px; }
+  .hud-metrics { gap: 7px; }
   button { padding: 7px 9px; font-size: 12px; }
 }
