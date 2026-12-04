@@ -69,6 +69,50 @@
     sky.addColorStop(1, '#e1d8b8');
     ctx.fillStyle = sky;
     ctx.fillRect(0, 0, W, H);
+    const drift = game.time * 8;
+    for (let i = 0; i < 7; i++) {
+      const x = ((i * 181 - drift * (i % 2 ? 0.35 : 0.65)) % (W + 240) + W + 240) % (W + 240) - 120;
+      const y = 105 + (i % 3) * 58;
+      ctx.fillStyle = i % 2 ? '#f2f0dbbb' : '#f8f6e8aa';
+      ctx.beginPath();
+      ctx.ellipse(x, y, 92, 23, 0, 0, Math.PI * 2);
+      ctx.ellipse(x - 34, y + 5, 43, 26, 0, 0, Math.PI * 2);
+      ctx.ellipse(x + 33, y + 7, 48, 29, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    drawWhale(735, 180, 1);
+    drawWhale(940, 275, 0.58);
+    drawDock(0, 485, 330);
+    drawDock(610, 485, 350);
+  }
+
+  function drawWhale(x, y, scale) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.scale(scale, scale);
+    ctx.fillStyle = '#527b79';
+    ctx.beginPath();
+    ctx.ellipse(0, 0, 120, 39, -0.07, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.beginPath();
+    ctx.moveTo(-92, 7); ctx.lineTo(-145, -19); ctx.lineTo(-129, 10); ctx.lineTo(-151, 34); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = '#9cc4ae';
+    ctx.beginPath(); ctx.ellipse(-5, 22, 57, 14, 0, 0, Math.PI); ctx.fill();
+    ctx.fillStyle = '#f1ca73';
+    ctx.beginPath(); ctx.arc(87, -7, 3, 0, Math.PI * 2); ctx.fill();
+    ctx.restore();
+  }
+
+  function drawDock(x, y, width) {
+    ctx.fillStyle = '#496c64';
+    ctx.fillRect(x, y, width, 16);
+    ctx.fillStyle = '#c49350';
+    ctx.fillRect(x, y + 13, width, 7);
+    ctx.strokeStyle = '#647d69';
+    ctx.lineWidth = 5;
+    for (let post = x + 24; post < x + width; post += 80) {
+      ctx.beginPath(); ctx.moveTo(post, y + 15); ctx.lineTo(post, y + 48); ctx.stroke();
+    }
   }
 
   function frame(now) {
