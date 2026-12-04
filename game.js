@@ -68,6 +68,11 @@
     bell.vibration = 1;
     bell.hit = true;
     game.guideStep = Math.max(game.guideStep, 2);
+    game.waves.push({ x: bell.x, y: bell.y - 8, radius: 14, life: 1, color: '#f5d477' });
+    for (let i = 0; i < 7; i++) {
+      const angle = Math.PI * 2 * i / 7;
+      game.particles.push({ x: bell.x, y: bell.y, vx: Math.cos(angle) * 55, vy: Math.sin(angle) * 55, life: 0.55, color: '#f6df9d' });
+    }
     playTone(bell.frequency);
     const level = LEVELS[game.level];
     const chord = level.targets[game.activeGate];
@@ -78,6 +83,7 @@
         game.chordComplete = true;
         playTone(bell.frequency * 1.5, 1.6);
         game.gates[game.activeGate].open = true;
+          game.waves.push({ x: game.gates[game.activeGate].x, y: game.gates[game.activeGate].y - 35, radius: 20, life: 1.4, color: '#a7e8c1' });
         game.activeGate++;
         game.targetIndex = 0;
         status.textContent = game.activeGate < game.gates.length ? `Gate open. Tune lane ${game.activeGate + 1}.` : 'All acoustic gates are open!';
@@ -136,6 +142,14 @@
     game.fog = Math.min(1, game.time * LEVELS[game.level].fogRate / 20);
     updateCable(dt);
     for (const bell of game.bells) {
+          for (const wave of game.waves) { wave.radius += 100 * dt; wave.life -= dt; }
+          game.waves = game.waves.filter((wave) => wave.life > 0);
+          for (const particle of game.particles) {
+            particle.x += particle.vx * dt;
+            particle.y += particle.vy * dt;
+            particle.life -= dt;
+          }
+          game.particles = game.particles.filter((particle) => particle.life > 0);
       bell.phase += dt * (2 + bell.pitch * 0.1);
       bell.vibration = Math.max(0, bell.vibration - dt * 2.4);
     }
@@ -199,6 +213,7 @@
       if (cable.stress >= 1) {
         cable.state = 'snapped';
         game.snappedUntil = game.time + 0.9;
+        for (let i = 0; i < 10; i++) game.particles.push({ x: cable.x, y: cable.y, vx: (Math.random() - 0.5) * 100, vy: (Math.random() - 0.5) * 100, life: 0.65, color: '#ff896c' });
       }
     }
   }
@@ -225,12 +240,14 @@
     if (game.level === 1) drawDock(250, 395, 520);
     drawDock(0, 485, 330);
     drawDock(610, 485, 350);
+    drawWaves();
     drawBells();
     drawGates();
     drawChordTarget();
     drawFog();
     drawGuide();
     drawCable();
+    drawParticles();
     drawLauncher();
   }
 
@@ -288,6 +305,26 @@
   }
 
   function drawFog() {
+
+      function drawWaves() {
+        for (const wave of game.waves) {
+          ctx.globalAlpha = Math.max(0, wave.life);
+          ctx.strokeStyle = wave.color;
+          ctx.lineWidth = 3;
+          ctx.beginPath(); ctx.arc(wave.x, wave.y, wave.radius, -0.75, 0.75); ctx.stroke();
+          ctx.beginPath(); ctx.arc(wave.x, wave.y, wave.radius, Math.PI - 0.75, Math.PI + 0.75); ctx.stroke();
+        }
+        ctx.globalAlpha = 1;
+      }
+
+      function drawParticles() {
+        for (const particle of game.particles) {
+          ctx.globalAlpha = Math.max(0, particle.life * 1.8);
+          ctx.fillStyle = particle.color;
+          ctx.fillRect(particle.x, particle.y, 3, 3);
+        }
+        ctx.globalAlpha = 1;
+      }
     if (game.fog <= 0) return;
     const drift = (game.time * 17) % 170;
     const gradient = ctx.createLinearGradient(520 - drift, 0, W, 0);
