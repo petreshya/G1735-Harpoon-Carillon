@@ -126,7 +126,7 @@
   function update(dt) {
     if (game.mode !== 'playing') return;
     game.time += dt;
-    game.fog = Math.min(1, game.time * LEVELS[game.level].fogRate / 100);
+    game.fog = Math.min(1, game.time * LEVELS[game.level].fogRate / 20);
     updateCable(dt);
     for (const bell of game.bells) {
       bell.phase += dt * (2 + bell.pitch * 0.1);
@@ -210,6 +210,7 @@
     drawBells();
     drawGates();
     drawChordTarget();
+    drawFog();
     drawCable();
     drawLauncher();
   }
@@ -264,6 +265,23 @@
         ctx.strokeStyle = '#e8b960'; ctx.lineWidth = 4;
         for (let bar = -12; bar <= 12; bar += 12) { ctx.beginPath(); ctx.moveTo(gate.x + bar, top); ctx.lineTo(gate.x + bar, gate.y + 52); ctx.stroke(); }
       }
+    }
+  }
+
+  function drawFog() {
+    if (game.fog <= 0) return;
+    const drift = (game.time * 17) % 170;
+    const gradient = ctx.createLinearGradient(520 - drift, 0, W, 0);
+    gradient.addColorStop(0, `rgba(223,237,221,0)`);
+    gradient.addColorStop(0.45, `rgba(223,237,221,${game.fog * 0.28})`);
+    gradient.addColorStop(1, `rgba(231,239,222,${game.fog * 0.78})`);
+    ctx.fillStyle = gradient;
+    ctx.fillRect(500, 0, W - 500, H);
+    ctx.fillStyle = `rgba(239,244,226,${game.fog * 0.2})`;
+    for (let i = 0; i < 5; i++) {
+      const x = 610 + i * 95 - drift;
+      const y = 235 + Math.sin(game.time + i) * 55;
+      ctx.beginPath(); ctx.ellipse(x, y, 108, 27, 0, 0, Math.PI * 2); ctx.fill();
     }
   }
 
