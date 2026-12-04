@@ -116,12 +116,17 @@
   }
 
   function resetLevel(index = game.level) {
+    index = Math.max(0, Math.min(LEVELS.length - 1, index));
     game.level = index;
     game.mode = 'playing';
     game.time = 0;
     game.fog = 0;
     game.targetIndex = 0;
     game.guideStep = 0;
+    game.cable = null;
+    game.snappedUntil = 0;
+    game.particles.length = 0;
+    game.waves.length = 0;
     const level = LEVELS[index];
     game.activeGate = 0;
     game.gates = level.gates.map((x, i) => ({ x, y: level.lanes[i % level.lanes.length], open: false }));
@@ -140,6 +145,16 @@
     if (game.mode !== 'playing') { updateHud(); return; }
     game.time += dt;
     game.fog = Math.min(1, game.time * LEVELS[game.level].fogRate / 20);
+    if (game.activeGate >= game.gates.length) {
+      finishGame('won', 'THE DOCKS RESONATE\nAll acoustic gates are open. Press R to play again.');
+      updateHud();
+      return;
+    }
+    if (game.time >= LEVELS[game.level].time || game.fog >= 0.98) {
+      finishGame('lost', 'LOST IN THE FOG\nThe target tones are gone. Press R to retry.');
+      updateHud();
+      return;
+    }
     updateCable(dt);
     for (const bell of game.bells) {
           for (const wave of game.waves) { wave.radius += 100 * dt; wave.life -= dt; }
@@ -158,6 +173,12 @@
       status.textContent = 'Chord faded. Begin the sequence again.';
     }
     updateHud();
+  }
+
+  function finishGame(result, message) {
+    game.mode = result;
+    overlay.textContent = message;
+    status.textContent = result === 'won' ? 'Gate sequence complete.' : 'The sky has hidden the far dock.';
   }
 
   function updateHud() {
