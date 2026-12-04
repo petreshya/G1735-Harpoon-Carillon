@@ -63,7 +63,20 @@
     bell.vibration = 1;
     bell.hit = true;
     playTone(bell.frequency);
-    status.textContent = `Bell ${bell.pitch + 1} rings out.`;
+    const chord = LEVELS[game.level].chord;
+    if (bell.pitch === chord[game.targetIndex]) {
+      if (game.targetIndex === 0) game.chordDeadline = game.time + 4.2;
+      game.targetIndex++;
+      if (game.targetIndex === chord.length) {
+        game.chordComplete = true;
+        playTone(bell.frequency * 1.5, 1.6);
+        status.textContent = 'Harmonic chord complete!';
+      } else status.textContent = `Chord ${game.targetIndex}/${chord.length}: keep the cadence.`;
+    } else {
+      game.targetIndex = 0;
+      game.chordComplete = false;
+      status.textContent = 'Wrong note. Listen and try the sequence again.';
+    }
   }
 
   function playTone(frequency, duration = 1) {
@@ -93,7 +106,12 @@
     game.fog = 0;
     game.targetIndex = 0;
     const level = LEVELS[index];
-    game.bells = level.bells.map((x, i) => ({ x, y: level.lanes[i % level.lanes.length], pitch: (i + index) % 7, frequency: 220 * Math.pow(2, ((i + index) % 7) / 12), phase: 0, vibration: 0, hit: false }));
+    game.bells = level.bells.map((x, i) => {
+      const pitch = level.chord[i % level.chord.length];
+      return { x, y: level.lanes[i % level.lanes.length], pitch, frequency: 220 * Math.pow(2, pitch / 12), phase: 0, vibration: 0, hit: false };
+    });
+    game.chordDeadline = 0;
+    game.chordComplete = false;
     overlay.textContent = '';
     levelLabel.textContent = `LEVEL 0${index + 1}`;
     status.textContent = 'Strike the bells in the glowing chord.';
@@ -107,6 +125,10 @@
     for (const bell of game.bells) {
       bell.phase += dt * (2 + bell.pitch * 0.1);
       bell.vibration = Math.max(0, bell.vibration - dt * 2.4);
+    }
+    if (game.targetIndex > 0 && game.time > game.chordDeadline) {
+      game.targetIndex = 0;
+      status.textContent = 'Chord faded. Begin the sequence again.';
     }
   }
 
@@ -180,6 +202,7 @@
     drawDock(0, 485, 330);
     drawDock(610, 485, 350);
     drawBells();
+    drawChordTarget();
     drawCable();
     drawLauncher();
   }
@@ -208,6 +231,19 @@
       ctx.restore();
       ctx.fillStyle = '#16313a'; ctx.font = 'bold 12px sans-serif'; ctx.textAlign = 'center'; ctx.fillText(String(bell.pitch + 1), bell.x, bell.y + 24);
     }
+  }
+
+  function drawChordTarget() {
+    const chord = LEVELS[game.level].chord;
+    const center = W - 158;
+    ctx.fillStyle = '#173640cc'; ctx.fillRect(center - 8, 24, 142, 54);
+    ctx.fillStyle = '#f0d182'; ctx.font = 'bold 10px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('TARGET CHORD', center + 63, 39);
+    chord.forEach((note, i) => {
+      const x = center + 20 + i * 36;
+      ctx.beginPath(); ctx.arc(x, 58, 12, 0, Math.PI * 2);
+      ctx.fillStyle = i < game.targetIndex ? '#a7e8c1' : '#f0c66c'; ctx.fill();
+      ctx.fillStyle = '#173640'; ctx.font = 'bold 11px sans-serif'; ctx.fillText(String(note + 1), x, 62);
+    });
   }
 
   function drawLauncher() {
