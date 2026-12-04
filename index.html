@@ -11,7 +11,13 @@
   <main class="game-shell">
     <header class="topbar">
       <h1>G1735 <span>Harpoon Carillon</span></h1>
-      <div class="topbar-actions"><button id="mute-button" type="button" aria-label="Toggle sound">Sound on</button></div>
+      <div class="topbar-actions">
+        <label class="visually-hidden" for="level-select">Choose level</label>
+        <select id="level-select" aria-label="Choose level"><option value="0">Level 1</option><option value="1">Level 2</option></select>
+        <button id="retry-button" type="button" aria-label="Restart level">Retry</button>
+        <button id="next-button" type="button" hidden>Next level</button>
+        <button id="mute-button" type="button" aria-label="Toggle sound">Sound on</button>
+      </div>
     </header>
     <section class="game-frame" aria-label="Harpoon Carillon game">
       <canvas id="game" width="960" height="600" aria-label="Game scene"></canvas>

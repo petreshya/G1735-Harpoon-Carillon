@@ -7,6 +7,9 @@
   const levelLabel = document.querySelector('#level-label');
   const overlay = document.querySelector('#overlay');
   const muteButton = document.querySelector('#mute-button');
+  const levelSelect = document.querySelector('#level-select');
+  const retryButton = document.querySelector('#retry-button');
+  const nextButton = document.querySelector('#next-button');
   const timerLabel = document.querySelector('#timer-label');
   const fogMeter = document.querySelector('#fog-meter');
   const cableLabel = document.querySelector('#cable-label');
@@ -26,6 +29,9 @@
     muteButton.textContent = game.muted ? 'Sound off' : 'Sound on';
     muteButton.setAttribute('aria-pressed', String(game.muted));
   });
+  levelSelect.addEventListener('change', () => resetLevel(Number(levelSelect.value)));
+  retryButton.addEventListener('click', () => resetLevel());
+  nextButton.addEventListener('click', () => resetLevel(Math.min(game.level + 1, LEVELS.length - 1)));
 
   function pointerPosition(event) {
     const rect = canvas.getBoundingClientRect();
@@ -138,6 +144,8 @@
     game.chordComplete = false;
     overlay.textContent = '';
     levelLabel.textContent = `LEVEL 0${index + 1}`;
+    levelSelect.value = String(index);
+    nextButton.hidden = true;
     status.textContent = 'Strike the bells in the glowing chord.';
   }
 
@@ -178,6 +186,7 @@
   function finishGame(result, message) {
     game.mode = result;
     overlay.textContent = message;
+    nextButton.hidden = result !== 'won' || game.level >= LEVELS.length - 1;
     status.textContent = result === 'won' ? 'Gate sequence complete.' : 'The sky has hidden the far dock.';
   }
 
