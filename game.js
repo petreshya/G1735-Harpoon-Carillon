@@ -208,6 +208,7 @@
     }
     drawWhale(735, 180, 1);
     drawWhale(940, 275, 0.58);
+    if (game.level === 1) drawDock(250, 395, 520);
     drawDock(0, 485, 330);
     drawDock(610, 485, 350);
     drawBells();
