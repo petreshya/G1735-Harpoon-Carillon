@@ -37,7 +37,10 @@
   window.addEventListener('keyup', (event) => game.keys.delete(event.code));
 
   function launchHarpoon() {
-    game.cable = { x: 155, y: 430, vx: (game.aim.x - 155) * 1.8, vy: (game.aim.y - 430) * 1.8, length: 0, state: 'flying' };
+    const dx = game.aim.x - 155;
+    const dy = game.aim.y - 430;
+    const distance = Math.max(1, Math.hypot(dx, dy));
+    game.cable = { x: 155, y: 430, vx: dx / distance * 510, vy: dy / distance * 510, length: 0, state: 'flying', maxLength: 520, anchorX: 155, anchorY: 430 };
   }
 
   function strikeCable() {
@@ -61,6 +64,37 @@
     if (game.mode !== 'playing') return;
     game.time += dt;
     game.fog = Math.min(1, game.time * LEVELS[game.level].fogRate / 100);
+    updateCable(dt);
+  }
+
+  function updateCable(dt) {
+    const cable = game.cable;
+    if (!cable) return;
+    if (game.keys.has('ArrowUp') || game.keys.has('KeyW')) cable.length = Math.max(55, cable.length - 150 * dt);
+    if (game.keys.has('ArrowDown') || game.keys.has('KeyS')) cable.length = Math.min(cable.maxLength, cable.length + 150 * dt);
+    if (cable.state === 'flying') {
+      cable.vy += 360 * dt;
+      cable.x += cable.vx * dt;
+      cable.y += cable.vy * dt;
+      cable.length = Math.hypot(cable.x - cable.anchorX, cable.y - cable.anchorY);
+      if (cable.y >= 485 && cable.x > 320 && cable.x < 610) {
+        cable.y = 485;
+        cable.state = 'latched';
+        cable.vx = 0;
+        cable.vy = 0;
+      } else if (cable.length > cable.maxLength || cable.x < 0 || cable.x > W || cable.y > H) {
+        cable.state = 'retracting';
+      }
+    } else if (cable.state === 'retracting') {
+      const dx = cable.anchorX - cable.x;
+      const dy = cable.anchorY - cable.y;
+      const distance = Math.hypot(dx, dy);
+      if (distance < 18) game.cable = null;
+      else { cable.x += dx / distance * 360 * dt; cable.y += dy / distance * 360 * dt; }
+    } else if (cable.state === 'latched') {
+      const distance = Math.hypot(cable.x - cable.anchorX, cable.y - cable.anchorY);
+      cable.length = Math.max(55, Math.min(cable.maxLength, distance));
+    }
   }
 
   function draw() {
@@ -84,7 +118,18 @@
     drawWhale(940, 275, 0.58);
     drawDock(0, 485, 330);
     drawDock(610, 485, 350);
+    drawCable();
     drawLauncher();
+  }
+
+  function drawCable() {
+    if (!game.cable) return;
+    ctx.strokeStyle = game.cable.state === 'latched' ? '#d9b866' : '#496b68';
+    ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.moveTo(game.cable.anchorX, game.cable.anchorY + 12); ctx.lineTo(game.cable.x, game.cable.y); ctx.stroke();
+    ctx.fillStyle = '#283b3c';
+    ctx.save(); ctx.translate(game.cable.x, game.cable.y); ctx.rotate(Math.atan2(game.cable.vy, game.cable.vx));
+    ctx.fillRect(-10, -3, 18, 6); ctx.beginPath(); ctx.moveTo(8, -5); ctx.lineTo(17, 0); ctx.lineTo(8, 5); ctx.fill(); ctx.restore();
   }
 
   function drawLauncher() {
