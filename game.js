@@ -44,7 +44,18 @@
   }
 
   function strikeCable() {
-    if (game.cable) game.cable.state = game.cable.state === 'latched' ? 'retracting' : 'flying';
+    if (!game.cable) return;
+    if (game.cable.state === 'latched') {
+      const bell = game.bells.find((item) => Math.hypot(item.x - game.cable.x, item.y - game.cable.y) < 90);
+      if (bell) strikeBell(bell);
+      else game.cable.state = 'retracting';
+    } else if (game.cable.state !== 'snapped') game.cable.state = 'retracting';
+  }
+
+  function strikeBell(bell) {
+    bell.vibration = 1;
+    bell.hit = true;
+    status.textContent = `Bell ${bell.pitch + 1} rings out.`;
   }
 
   function resetLevel(index = game.level) {
@@ -85,6 +96,11 @@
       cable.x += cable.vx * dt;
       cable.y += cable.vy * dt;
       cable.length = Math.hypot(cable.x - cable.anchorX, cable.y - cable.anchorY);
+      const struckBell = game.bells.find((bell) => Math.hypot(cable.x - bell.x, cable.y - (bell.y - 8)) < 28);
+      if (struckBell) {
+        strikeBell(struckBell);
+        cable.state = 'retracting';
+      }
       if (cable.y >= 485 && cable.x > 320 && cable.x < 610) {
         cable.y = 485;
         cable.state = 'latched';
