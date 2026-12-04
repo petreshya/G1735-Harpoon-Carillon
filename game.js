@@ -52,12 +52,14 @@
     if (event.code === 'Space') strikeCable();
   });
   window.addEventListener('keyup', (event) => game.keys.delete(event.code));
+  window.addEventListener('blur', () => game.keys.clear());
 
   function launchHarpoon() {
     const dx = game.aim.x - 155;
     const dy = game.aim.y - 430;
     const distance = Math.max(1, Math.hypot(dx, dy));
-    game.cable = { x: 155, y: 430, vx: dx / distance * 510, vy: dy / distance * 510, length: 0, restLength: 0, tension: 0, stress: 0, state: 'flying', maxLength: 520, anchorX: 155, anchorY: 430 };
+    const flightTime = Math.min(1.05, Math.max(0.18, distance / 510));
+    game.cable = { x: 155, y: 430, vx: dx / flightTime, vy: dy / flightTime - 180 * flightTime, length: 0, restLength: 0, tension: 0, stress: 0, state: 'flying', maxLength: 640, anchorX: 155, anchorY: 430 };
     game.guideStep = Math.max(game.guideStep, 1);
   }
 
@@ -206,8 +208,6 @@
       if (game.time >= game.snappedUntil) game.cable = null;
       return;
     }
-    if (game.keys.has('ArrowUp') || game.keys.has('KeyW')) cable.length = Math.max(55, cable.length - 150 * dt);
-    if (game.keys.has('ArrowDown') || game.keys.has('KeyS')) cable.length = Math.min(cable.maxLength, cable.length + 150 * dt);
     if (cable.state === 'flying') {
       cable.vy += 360 * dt;
       cable.x += cable.vx * dt;
@@ -218,7 +218,7 @@
         strikeBell(struckBell);
         cable.state = 'retracting';
       }
-      if (cable.y >= 485 && cable.x > 320 && cable.x < 610) {
+      if (!struckBell && cable.y >= 485 && cable.x > 320 && cable.x < 610) {
         cable.y = 485;
         cable.state = 'latched';
         cable.restLength = cable.length;
@@ -396,11 +396,13 @@
     ctx.beginPath(); ctx.arc(origin.x, origin.y + 12, 12, 0, Math.PI * 2); ctx.fill();
     const dx = game.aim.x - origin.x;
     const dy = game.aim.y - origin.y;
-    const length = Math.max(1, Math.hypot(dx, dy));
+    const distance = Math.max(1, Math.hypot(dx, dy));
+    const flightTime = Math.min(1.05, Math.max(0.18, distance / 510));
+    const vx = dx / flightTime;
+    const vy = dy / flightTime - 180 * flightTime;
     ctx.fillStyle = '#314f50aa';
-    for (let t = 28; t < Math.min(length, 340); t += 26) {
-      const flight = t / 340;
-      ctx.beginPath(); ctx.arc(origin.x + dx / length * t, origin.y + dy / length * t + flight * flight * 55, 2, 0, Math.PI * 2); ctx.fill();
+    for (let t = 0.08; t < Math.min(flightTime, 0.8); t += 0.075) {
+      ctx.beginPath(); ctx.arc(origin.x + vx * t, origin.y + vy * t + 180 * t * t, 2, 0, Math.PI * 2); ctx.fill();
     }
   }
 
