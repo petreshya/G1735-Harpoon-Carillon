@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#102b35">
+  <title>G1735: Harpoon Carillon</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main class="game-shell">
+    <header class="topbar">
+      <h1>G1735 <span>Harpoon Carillon</span></h1>
+      <div class="topbar-actions"><button id="mute-button" type="button" aria-label="Toggle sound">Sound on</button></div>
+    </header>
+    <section class="game-frame" aria-label="Harpoon Carillon game">
+      <canvas id="game" width="960" height="600" aria-label="Game scene"></canvas>
+      <div class="overlay" id="overlay" role="status" aria-live="polite"></div>
+    </section>
+    <footer class="statusbar"><span id="status">Preparing the docks...</span><span id="level-label">LEVEL 01</span></footer>
+  </main>
+  <script src="game.js" defer></script>
+</body>
+</html>
