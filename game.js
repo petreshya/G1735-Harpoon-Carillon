@@ -16,6 +16,18 @@
   const chordLabel = document.querySelector('#chord-label');
   const W = canvas.width;
   const H = canvas.height;
+  const fogTexture = document.createElement('canvas');
+  fogTexture.width = 600;
+  fogTexture.height = H;
+  const fogTextureCtx = fogTexture.getContext('2d');
+  fogTextureCtx.filter = 'blur(18px)';
+  for (let i = 0; i < 8; i++) {
+    fogTextureCtx.fillStyle = i % 2 ? '#f0f3e5a0' : '#e1eee5a0';
+    fogTextureCtx.beginPath();
+    fogTextureCtx.ellipse(40 + i * 82, 90 + (i % 3) * 145, 105, 38, 0, 0, Math.PI * 2);
+    fogTextureCtx.fill();
+  }
+  fogTextureCtx.filter = 'none';
 
   const LEVELS = [
     { name: 'Calm Approach', time: 100, fogRate: 0.18, targets: [[0, 2, 4]], gates: [830], bells: [210, 390, 570], lanes: [420] },
@@ -166,15 +178,20 @@
       return;
     }
     updateCable(dt);
+    for (let i = game.waves.length - 1; i >= 0; i--) {
+      const wave = game.waves[i];
+      wave.radius += 100 * dt;
+      wave.life -= dt;
+      if (wave.life <= 0) game.waves.splice(i, 1);
+    }
+    for (let i = game.particles.length - 1; i >= 0; i--) {
+      const particle = game.particles[i];
+      particle.x += particle.vx * dt;
+      particle.y += particle.vy * dt;
+      particle.life -= dt;
+      if (particle.life <= 0) game.particles.splice(i, 1);
+    }
     for (const bell of game.bells) {
-          for (const wave of game.waves) { wave.radius += 100 * dt; wave.life -= dt; }
-          game.waves = game.waves.filter((wave) => wave.life > 0);
-          for (const particle of game.particles) {
-            particle.x += particle.vx * dt;
-            particle.y += particle.vy * dt;
-            particle.life -= dt;
-          }
-          game.particles = game.particles.filter((particle) => particle.life > 0);
       bell.phase += dt * (2 + bell.pitch * 0.1);
       bell.vibration = Math.max(0, bell.vibration - dt * 2.4);
     }
@@ -334,41 +351,39 @@
     }
   }
 
+  function drawWaves() {
+    for (const wave of game.waves) {
+      ctx.globalAlpha = Math.max(0, wave.life);
+      ctx.strokeStyle = wave.color;
+      ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.arc(wave.x, wave.y, wave.radius, -0.75, 0.75); ctx.stroke();
+      ctx.beginPath(); ctx.arc(wave.x, wave.y, wave.radius, Math.PI - 0.75, Math.PI + 0.75); ctx.stroke();
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  function drawParticles() {
+    for (const particle of game.particles) {
+      ctx.globalAlpha = Math.max(0, particle.life * 1.8);
+      ctx.fillStyle = particle.color;
+      ctx.fillRect(particle.x, particle.y, 3, 3);
+    }
+    ctx.globalAlpha = 1;
+  }
+
   function drawFog() {
-
-      function drawWaves() {
-        for (const wave of game.waves) {
-          ctx.globalAlpha = Math.max(0, wave.life);
-          ctx.strokeStyle = wave.color;
-          ctx.lineWidth = 3;
-          ctx.beginPath(); ctx.arc(wave.x, wave.y, wave.radius, -0.75, 0.75); ctx.stroke();
-          ctx.beginPath(); ctx.arc(wave.x, wave.y, wave.radius, Math.PI - 0.75, Math.PI + 0.75); ctx.stroke();
-        }
-        ctx.globalAlpha = 1;
-      }
-
-      function drawParticles() {
-        for (const particle of game.particles) {
-          ctx.globalAlpha = Math.max(0, particle.life * 1.8);
-          ctx.fillStyle = particle.color;
-          ctx.fillRect(particle.x, particle.y, 3, 3);
-        }
-        ctx.globalAlpha = 1;
-      }
     if (game.fog <= 0) return;
-    const drift = (game.time * 17) % 170;
+    const drift = (game.time * 17) % fogTexture.width;
     const gradient = ctx.createLinearGradient(520 - drift, 0, W, 0);
     gradient.addColorStop(0, `rgba(223,237,221,0)`);
     gradient.addColorStop(0.45, `rgba(223,237,221,${game.fog * 0.28})`);
     gradient.addColorStop(1, `rgba(231,239,222,${game.fog * 0.78})`);
     ctx.fillStyle = gradient;
     ctx.fillRect(500, 0, W - 500, H);
-    ctx.fillStyle = `rgba(239,244,226,${game.fog * 0.2})`;
-    for (let i = 0; i < 5; i++) {
-      const x = 610 + i * 95 - drift;
-      const y = 235 + Math.sin(game.time + i) * 55;
-      ctx.beginPath(); ctx.ellipse(x, y, 108, 27, 0, 0, Math.PI * 2); ctx.fill();
-    }
+    ctx.globalAlpha = game.fog * 0.32;
+    ctx.drawImage(fogTexture, 500 - drift, Math.sin(game.time * 0.28) * 20);
+    ctx.drawImage(fogTexture, 1100 - drift, Math.sin(game.time * 0.28 + 1) * 20);
+    ctx.globalAlpha = 1;
   }
 
   function drawGuide() {
