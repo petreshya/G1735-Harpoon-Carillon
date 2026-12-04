@@ -450,6 +450,33 @@
     }
   }
 
+  function validateLevelData() {
+    const issues = [];
+    LEVELS.forEach((level, index) => {
+      if (level.targets.length !== level.gates.length) issues.push(`Level ${index + 1}: target and gate counts differ.`);
+      if (level.targets.some((target) => target.length !== 3)) issues.push(`Level ${index + 1}: every chord must contain three notes.`);
+      const tuned = new Set(level.bells.map((_, bellIndex) => level.targets[0][bellIndex % level.targets[0].length]));
+      if (level.targets.some((target) => target.some((pitch) => !tuned.has(pitch)))) issues.push(`Level ${index + 1}: a target note has no tuned bell.`);
+      if (index === 1 && level.lanes.length < 2) issues.push('Level 2: split lanes are missing.');
+    });
+    return issues;
+  }
+
+  if (window.location.search.includes('debug=1')) {
+    window.__HARPOON_DEBUG__ = {
+      validate: validateLevelData,
+      reset: resetLevel,
+      strike: (pitch) => {
+        const bell = game.bells.find((item) => item.pitch === pitch);
+        if (!bell) return false;
+        strikeBell(bell);
+        return true;
+      },
+      advance: update,
+      snapshot: () => ({ mode: game.mode, level: game.level, time: game.time, fog: game.fog, activeGate: game.activeGate, targetIndex: game.targetIndex, gates: game.gates.map((gate) => gate.open) })
+    };
+  }
+
   function frame(now) {
     const dt = Math.min((now - previous) / 1000 || 0, 0.05);
     previous = now;
