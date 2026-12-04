@@ -54,7 +54,7 @@
     game.fog = 0;
     game.targetIndex = 0;
     const level = LEVELS[index];
-    game.bells = level.bells.map((x, i) => ({ x, y: level.lanes[i % level.lanes.length], pitch: (i + index) % 7, phase: 0, hit: false }));
+    game.bells = level.bells.map((x, i) => ({ x, y: level.lanes[i % level.lanes.length], pitch: (i + index) % 7, frequency: 220 * Math.pow(2, ((i + index) % 7) / 12), phase: 0, vibration: 0, hit: false }));
     overlay.textContent = '';
     levelLabel.textContent = `LEVEL 0${index + 1}`;
     status.textContent = 'Strike the bells in the glowing chord.';
@@ -65,6 +65,10 @@
     game.time += dt;
     game.fog = Math.min(1, game.time * LEVELS[game.level].fogRate / 100);
     updateCable(dt);
+    for (const bell of game.bells) {
+      bell.phase += dt * (2 + bell.pitch * 0.1);
+      bell.vibration = Math.max(0, bell.vibration - dt * 2.4);
+    }
   }
 
   function updateCable(dt) {
@@ -131,6 +135,7 @@
     drawWhale(940, 275, 0.58);
     drawDock(0, 485, 330);
     drawDock(610, 485, 350);
+    drawBells();
     drawCable();
     drawLauncher();
   }
@@ -143,6 +148,22 @@
     ctx.fillStyle = '#283b3c';
     ctx.save(); ctx.translate(game.cable.x, game.cable.y); ctx.rotate(Math.atan2(game.cable.vy, game.cable.vx));
     ctx.fillRect(-10, -3, 18, 6); ctx.beginPath(); ctx.moveTo(8, -5); ctx.lineTo(17, 0); ctx.lineTo(8, 5); ctx.fill(); ctx.restore();
+  }
+
+  function drawBells() {
+    const palette = ['#e5bd63', '#c4dfbf', '#e88e69', '#e6d9a8', '#91bbb0', '#d2a16a', '#b6d2c8'];
+    for (const bell of game.bells) {
+      const swing = Math.sin(bell.phase) * bell.vibration * 0.16;
+      ctx.strokeStyle = '#725e45';
+      ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.moveTo(bell.x, bell.y - 65); ctx.lineTo(bell.x, bell.y - 22); ctx.stroke();
+      ctx.save(); ctx.translate(bell.x, bell.y - 18); ctx.rotate(swing);
+      ctx.fillStyle = palette[bell.pitch];
+      ctx.beginPath(); ctx.moveTo(-20, -22); ctx.quadraticCurveTo(-17, 7, -25, 10); ctx.lineTo(25, 10); ctx.quadraticCurveTo(17, 7, 20, -22); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = '#6e5d43'; ctx.fillRect(-28, 8, 56, 6); ctx.beginPath(); ctx.arc(0, 15, 5, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+      ctx.fillStyle = '#16313a'; ctx.font = 'bold 12px sans-serif'; ctx.textAlign = 'center'; ctx.fillText(String(bell.pitch + 1), bell.x, bell.y + 24);
+    }
   }
 
   function drawLauncher() {
