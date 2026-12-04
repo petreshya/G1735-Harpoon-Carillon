@@ -11,8 +11,8 @@
   const H = canvas.height;
 
   const LEVELS = [
-    { name: 'Calm Approach', time: 100, fogRate: 0.18, chord: [0, 2, 4], bells: [210, 390, 570], lanes: [420] },
-    { name: 'Split Current', time: 82, fogRate: 0.34, chord: [1, 3, 5], bells: [180, 335, 505, 680], lanes: [330, 485] }
+    { name: 'Calm Approach', time: 100, fogRate: 0.18, targets: [[0, 2, 4]], gates: [830], bells: [210, 390, 570], lanes: [420] },
+    { name: 'Split Current', time: 82, fogRate: 0.34, targets: [[1, 3, 5], [5, 3, 1]], gates: [760, 880], bells: [180, 335, 505, 680], lanes: [330, 485] }
   ];
   const game = { mode: 'playing', level: 0, time: 0, fog: 0, bells: [], particles: [], waves: [], cable: null, snappedUntil: 0, targetIndex: 0, aim: { x: 480, y: 300 }, keys: new Set(), muted: false, audio: null };
   let previous = 0;
@@ -63,14 +63,18 @@
     bell.vibration = 1;
     bell.hit = true;
     playTone(bell.frequency);
-    const chord = LEVELS[game.level].chord;
+    const level = LEVELS[game.level];
+    const chord = level.targets[game.activeGate];
     if (bell.pitch === chord[game.targetIndex]) {
       if (game.targetIndex === 0) game.chordDeadline = game.time + 4.2;
       game.targetIndex++;
       if (game.targetIndex === chord.length) {
         game.chordComplete = true;
         playTone(bell.frequency * 1.5, 1.6);
-        status.textContent = 'Harmonic chord complete!';
+        game.gates[game.activeGate].open = true;
+        game.activeGate++;
+        game.targetIndex = 0;
+        status.textContent = game.activeGate < game.gates.length ? `Gate open. Tune lane ${game.activeGate + 1}.` : 'All acoustic gates are open!';
       } else status.textContent = `Chord ${game.targetIndex}/${chord.length}: keep the cadence.`;
     } else {
       game.targetIndex = 0;
@@ -106,8 +110,10 @@
     game.fog = 0;
     game.targetIndex = 0;
     const level = LEVELS[index];
+    game.activeGate = 0;
+    game.gates = level.gates.map((x, i) => ({ x, y: level.lanes[i % level.lanes.length], open: false }));
     game.bells = level.bells.map((x, i) => {
-      const pitch = level.chord[i % level.chord.length];
+      const pitch = level.targets[0][i % level.targets[0].length];
       return { x, y: level.lanes[i % level.lanes.length], pitch, frequency: 220 * Math.pow(2, pitch / 12), phase: 0, vibration: 0, hit: false };
     });
     game.chordDeadline = 0;
@@ -202,6 +208,7 @@
     drawDock(0, 485, 330);
     drawDock(610, 485, 350);
     drawBells();
+    drawGates();
     drawChordTarget();
     drawCable();
     drawLauncher();
@@ -234,7 +241,8 @@
   }
 
   function drawChordTarget() {
-    const chord = LEVELS[game.level].chord;
+    const targets = LEVELS[game.level].targets;
+    const chord = targets[game.activeGate] || targets[targets.length - 1];
     const center = W - 158;
     ctx.fillStyle = '#173640cc'; ctx.fillRect(center - 8, 24, 142, 54);
     ctx.fillStyle = '#f0d182'; ctx.font = 'bold 10px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('TARGET CHORD', center + 63, 39);
@@ -244,6 +252,19 @@
       ctx.fillStyle = i < game.targetIndex ? '#a7e8c1' : '#f0c66c'; ctx.fill();
       ctx.fillStyle = '#173640'; ctx.font = 'bold 11px sans-serif'; ctx.fillText(String(note + 1), x, 62);
     });
+  }
+
+  function drawGates() {
+    for (const gate of game.gates) {
+      const top = gate.y - 91;
+      ctx.strokeStyle = gate.open ? '#a7e8c1' : '#526d69';
+      ctx.lineWidth = 9;
+      ctx.beginPath(); ctx.moveTo(gate.x - 25, gate.y + 55); ctx.lineTo(gate.x - 25, top); ctx.lineTo(gate.x + 25, top); ctx.lineTo(gate.x + 25, gate.y + 55); ctx.stroke();
+      if (!gate.open) {
+        ctx.strokeStyle = '#e8b960'; ctx.lineWidth = 4;
+        for (let bar = -12; bar <= 12; bar += 12) { ctx.beginPath(); ctx.moveTo(gate.x + bar, top); ctx.lineTo(gate.x + bar, gate.y + 52); ctx.stroke(); }
+      }
+    }
   }
 
   function drawLauncher() {
