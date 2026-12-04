@@ -84,6 +84,28 @@
     drawWhale(940, 275, 0.58);
     drawDock(0, 485, 330);
     drawDock(610, 485, 350);
+    drawLauncher();
+  }
+
+  function drawLauncher() {
+    const origin = { x: 155, y: 430 };
+    ctx.fillStyle = '#294f4c';
+    ctx.fillRect(112, 451, 86, 34);
+    ctx.fillStyle = '#d7a752';
+    ctx.fillRect(125, 441, 60, 10);
+    ctx.strokeStyle = '#263d3d';
+    ctx.lineWidth = 9;
+    ctx.beginPath(); ctx.moveTo(origin.x, origin.y + 13); ctx.lineTo(origin.x + (game.aim.x - origin.x) * 0.18, origin.y + (game.aim.y - origin.y) * 0.18); ctx.stroke();
+    ctx.fillStyle = '#edc468';
+    ctx.beginPath(); ctx.arc(origin.x, origin.y + 12, 12, 0, Math.PI * 2); ctx.fill();
+    const dx = game.aim.x - origin.x;
+    const dy = game.aim.y - origin.y;
+    const length = Math.max(1, Math.hypot(dx, dy));
+    ctx.fillStyle = '#314f50aa';
+    for (let t = 28; t < Math.min(length, 340); t += 26) {
+      const flight = t / 340;
+      ctx.beginPath(); ctx.arc(origin.x + dx / length * t, origin.y + dy / length * t + flight * flight * 55, 2, 0, Math.PI * 2); ctx.fill();
+    }
   }
 
   function drawWhale(x, y, scale) {
