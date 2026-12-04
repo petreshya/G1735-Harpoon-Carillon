@@ -41,7 +41,7 @@ canvas { display: block; width: 100%; height: auto; aspect-ratio: 8 / 5; }
 @media (max-width: 560px) {
   body { padding: 8px; align-items: start; }
   .topbar { padding-bottom: 8px; }
-  .statusbar { align-items: flex-start; font-size: 11px; }
-  .hud-metrics { gap: 7px; }
+  .statusbar { display: grid; grid-template-columns: 1fr; gap: 8px; align-items: start; font-size: 11px; }
+  .hud-metrics { justify-content: space-between; gap: 7px; font-size: 10px; }
   button, select { padding: 7px 9px; font-size: 12px; }
 }
