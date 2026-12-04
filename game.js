@@ -48,6 +48,7 @@
     const dy = game.aim.y - 430;
     const distance = Math.max(1, Math.hypot(dx, dy));
     game.cable = { x: 155, y: 430, vx: dx / distance * 510, vy: dy / distance * 510, length: 0, restLength: 0, tension: 0, stress: 0, state: 'flying', maxLength: 520, anchorX: 155, anchorY: 430 };
+    game.guideStep = Math.max(game.guideStep, 1);
   }
 
   function strikeCable() {
@@ -62,6 +63,7 @@
   function strikeBell(bell) {
     bell.vibration = 1;
     bell.hit = true;
+    game.guideStep = Math.max(game.guideStep, 2);
     playTone(bell.frequency);
     const level = LEVELS[game.level];
     const chord = level.targets[game.activeGate];
@@ -109,6 +111,7 @@
     game.time = 0;
     game.fog = 0;
     game.targetIndex = 0;
+    game.guideStep = 0;
     const level = LEVELS[index];
     game.activeGate = 0;
     game.gates = level.gates.map((x, i) => ({ x, y: level.lanes[i % level.lanes.length], open: false }));
@@ -211,6 +214,7 @@
     drawGates();
     drawChordTarget();
     drawFog();
+    drawGuide();
     drawCable();
     drawLauncher();
   }
@@ -283,6 +287,18 @@
       const y = 235 + Math.sin(game.time + i) * 55;
       ctx.beginPath(); ctx.ellipse(x, y, 108, 27, 0, 0, Math.PI * 2); ctx.fill();
     }
+  }
+
+  function drawGuide() {
+    if (game.level !== 0 || game.gates[0]?.open) return;
+    const steps = ['Point + click to launch', 'Strike the glowing notes in order', 'Open the acoustic gate'];
+    ctx.fillStyle = '#173640d9'; ctx.fillRect(18, H - 48, 575, 32);
+    ctx.font = '12px sans-serif'; ctx.textAlign = 'left';
+    steps.forEach((text, i) => {
+      const x = 30 + i * 190;
+      ctx.fillStyle = i < game.guideStep ? '#a7e8c1' : '#f0d182';
+      ctx.fillText(`${i < game.guideStep ? 'OK' : `${i + 1}.`} ${text}`, x, H - 28);
+    });
   }
 
   function drawLauncher() {
