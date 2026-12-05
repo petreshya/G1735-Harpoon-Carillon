@@ -31,3 +31,5 @@ Harpoon hits and close-range strikes ring the bells. Each bell has its own pitch
 - `index.html` hosts the accessible game surface and HUD.
 - `style.css` provides the responsive dockside interface.
 - `game.js` contains level data, input handling, state updates, Canvas rendering, tether physics, chord rules, and Web Audio synthesis.
+
+- Harpoon Carillon update 1
