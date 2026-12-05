@@ -33,3 +33,5 @@ Harpoon hits and close-range strikes ring the bells. Each bell has its own pitch
 - `game.js` contains level data, input handling, state updates, Canvas rendering, tether physics, chord rules, and Web Audio synthesis.
 
 - Harpoon Carillon update 1
+
+- Harpoon Carillon update 2
