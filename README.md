@@ -43,3 +43,5 @@ Harpoon hits and close-range strikes ring the bells. Each bell has its own pitch
 - Harpoon Carillon update 5
 
 - Harpoon Carillon update 6
+
+- Harpoon Carillon update 7
